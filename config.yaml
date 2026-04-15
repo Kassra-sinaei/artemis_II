@@ -1,134 +1,73 @@
-# ============================================================
-# Artemis II Trajectory Simulation - Initial Conditions
-# ============================================================
-# Coordinate frame: Earth-Centered Inertial (ECI)
-#   - Origin at Earth's center
-#   - x-y plane is the equatorial plane
-#   - All units SI: meters, kg, seconds, Newtons
-# ============================================================
-
 # ----------------------------------------------------------
-# Physical Constants
+# Physical Constants (Unchanged)
 # ----------------------------------------------------------
 constants:
-  G: 6.67430e-11          # gravitational constant [m^3 kg^-1 s^-2]
-  M_E: 5.97217e+24        # Earth mass [kg]
-  M_M: 7.34200e+22        # Moon mass [kg]
-  mu_E: 3.98600e+14       # G * M_E  [m^3 s^-2]
-  mu_EM: 4.03503e+14      # G * (M_E + M_M) [m^3 s^-2]
-  R_E: 6.37100e+06        # Earth mean radius [m]
-  R_M: 1.73740e+06        # Moon mean radius [m]
-  g0: 9.80665             # standard gravitational acceleration [m/s^2]
+  G: 6.67430e-11          
+  M_E: 5.97217e+24        
+  M_M: 7.34200e+22        
+  mu_E: 3.98600e+14       
+  mu_EM: 4.03503e+14      
+  R_E: 6.37100e+06        
+  R_M: 1.73740e+06        
+  g0: 9.80665          
 
 # ----------------------------------------------------------
-# System 1: Moon Initial State (relative to Earth)
-# ----------------------------------------------------------
-# Simplified circular orbit in the x-y plane.
-# Semi-major axis: 384,400 km
-# Orbital speed: sqrt(mu_EM / a) ≈ 1,023 m/s
-# Moon placed along +x axis at t=0, velocity along +y
-#
-# For higher fidelity, replace with JPL ephemeris (DE440)
-# values at your chosen epoch.
+# System 1: Moon Initial State 
 # ----------------------------------------------------------
 moon:
   position:
-    x: -131472543.1
-    y: 361217843.4
-    z:  0.0
+    x: 3.797e+08
+    y: 5.285e+07
+    z: 2.869e+07
   velocity:
-    vx: -961.3
-    vy: -349.9
-    vz:  0.0
-  orbital_elements:       # for reference / cross-check
-    semi_major_axis_km: 384400.0
-    eccentricity: 0.0     # circular approximation
-    inclination_deg: 0.0  # simplified to equatorial plane
-    period_days: 27.32
+    vx: -1.593e+02
+    vy: 8.839e+02
+    vz: 4.799e+02
 
 # ----------------------------------------------------------
-# System 2: Spacecraft Initial State
-# ----------------------------------------------------------
-# After ICPS separation, Orion is in a high Earth orbit:
-#   perigee altitude  ~185 km  -> r_p = 6,556 km
-#   apogee  altitude  ~71,000 km -> r_a = 77,371 km
-#
-# Initial state placed at PERIGEE (best point for TLI burn):
-#   r = r_p along +x
-#   v = v_perigee along +y (prograde)
-#
-# v_perigee = sqrt(mu_E * (2/r_p - 1/a))
-#   a = (r_p + r_a) / 2 = 41,963.5 km
-#   v_perigee ≈ 10,586 m/s
-#
-# Orbital inclination: 28.5 deg (KSC launch latitude)
-# At the ascending node, position is in equatorial plane
-# and velocity is tilted by the inclination angle:
-#   vy = v_perigee * cos(28.5 deg) ≈ 9,308 m/s
-#   vz = v_perigee * sin(28.5 deg) ≈ 5,050 m/s
+# System 2: Spacecraft Initial State 
 # ----------------------------------------------------------
 spacecraft:
-  position:               # [m] - at perigee, along +x
-    x:  6.55600e+06
-    y:  0.0
-    z:  0.0
-  velocity:               # [m/s] - prograde, inclined 28.5 deg
-    vx: 0.0
-    vy: 9.308e+03
-    vz: 5.050e+03
-  mass_kg: 26000.0        # Orion CM + ESM, fully loaded at ICPS separation
+  position:
+    x: -1.338e+06
+    y: -5.712e+06
+    z: -2.926e+06
+  velocity:
+    vx: 1.028e+04
+    vy: -1.279e+03
+    vz: -2.205e+03
+  mass_kg: 26000.0
 
-# ----------------------------------------------------------
-# Propulsion: ESM AJ10 Main Engine (TLI burn)
-# ----------------------------------------------------------
-# The AJ10-190 performs the Trans-Lunar Injection burn.
-# Thrust: 26.7 kN (6,000 lbf)
-# Isp: 316 s
-# Burn duration: ~349 s (5 min 49 sec on Artemis II)
-#
-# Thrust direction: For TLI, the burn is approximately
-# prograde (along the velocity vector) at perigee.
-# You should compute the unit velocity vector at burn start
-# and apply thrust along that direction.
-# ----------------------------------------------------------
 propulsion:
   Isp_s: 316.0
 
 # ----------------------------------------------------------
-# Burn Schedule
-# ----------------------------------------------------------
-# Each burn is defined by:
-#   start_time_s  - seconds from simulation start (t=0 at perigee)
-#   duration_s    - burn duration in seconds
-#   engine        - which engine to use
-#   direction     - "prograde", "retrograde", or explicit unit vector
-#
-# Phase 1: Coast in high Earth orbit (perigee to next perigee)
-#           Orbital period ≈ 85,500 s (~23.75 hours)
-# Phase 2: TLI burn at next perigee passage
-# Phase 3: Free coast on lunar free-return trajectory
-
+# Burn Schedule 
 # ----------------------------------------------------------
 burn_schedule:
-  name: "Trans-Lunar Injection"
-  start_time_s: 85500.0
-  duration_s: 332.0
-  T_magnitude_N: 26200.0
+  - name: "Trans-Lunar Injection"
+    start_time_s: 86400.0      
+    duration_s: 320.0          # Reduced further to stretch transit to ~5 days
+    T_magnitude_N: 26200.0
+    direction: "prograde"
+    
+  - name: "Outbound Trajectory Correction 1 (OTC-1)"
+    start_time_s: 250000.0     # Executed roughly midway to the Moon
+    duration_s: 50.0           # Retrograde braking to drop the lunar flyby altitude
+    T_magnitude_N: 1500.0
+    direction: "prograde"
+    
+  - name: "Return Trajectory Correction 3 (RTC-3)"
+    start_time_s: 780000.0
+    duration_s: 45.0          
+    T_magnitude_N: 26200.0
+    direction: "retrograde"
 
 # ----------------------------------------------------------
 # Simulation Parameters
 # ----------------------------------------------------------
 simulation:
   t_start_s: 0.0
-  t_end_s: 864000.0          # 10 days in seconds
-  dt_s: 10.0                 # RK4 timestep (seconds)
-  output_interval_s: 60.0    # save state every 60 seconds
-
-# ----------------------------------------------------------
-# Expected Mission Milestones (for validation)
-# ----------------------------------------------------------
-validation:
-  lunar_closest_approach_km: 6513.0      # above lunar surface
-  lunar_closest_approach_from_center_km: 8250.0  # 6513 + R_M
-  max_distance_from_earth_km: 400171.0   # broke Apollo 13 record
-  mission_duration_days: 10.0
+  t_end_s: 885000.0          
+  dt_s: 10.0                 
+  output_interval_s: 60.0

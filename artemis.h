@@ -3,6 +3,15 @@
 #include "eigen3/Eigen/Eigen"
 #include "yaml-cpp/yaml.h"
 #include "fstream"
+#include <vector>
+
+struct Burn {
+    std::string name;
+    double start_time_s;
+    double end_time_s;
+    double T_magnitude_N;
+    std::string direction; // e.g., "prograde" or "retrograde"
+};
 
 class ArtemisSim{
     private:
@@ -10,10 +19,12 @@ class ArtemisSim{
         Eigen::VectorXd state_s_;   // space craft state vector: [x, y, z, vx, vy, vz, m]
         Eigen::VectorXd state_m_;   // moon state vector: [x, y, z, vx, vy, vz]
         Eigen::Vector3d input_;
+
         // Sim parameters
         double dt_;
         double t_;
         double t_final_;
+
         // Physical Constants
         double G_;
         double M_E_;
@@ -24,10 +35,9 @@ class ArtemisSim{
         double R_M_;
         double g0_;
         double Isp_;
-        // Propulsion Schedule
-        double T_magnitude_;
-        double T_start_time_;   // In seconds
-        double T_end_time_;     // In seconds
+        
+        // Propulsion Schedule Array
+        std::vector<Burn> burns_;
 
         int save_frequency_;    // save every N steps
         

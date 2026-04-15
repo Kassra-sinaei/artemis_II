@@ -18,12 +18,22 @@ ArtemisSim::ArtemisSim(std::string config_file, int save_frequency) {
     g0_ = config_["constants"]["g0"].as<double>();
     Isp_ = config_["propulsion"]["Isp_s"].as<double>();
 
-    // Engine Burn Schedule
-    T_start_time_ = config_["burn_schedule"]["start_time_s"].as<double>();
-    T_end_time_ = T_start_time_ + config_["burn_schedule"]["duration_s"].as<double>();
-    T_magnitude_ = config_["burn_schedule"]["T_magnitude_N"].as<double>();
+    // Load Engine Burn Schedule Array
+    if (config_["burn_schedule"]) {
+        for (YAML::const_iterator it = config_["burn_schedule"].begin(); it != config_["burn_schedule"].end(); ++it) {
+            Burn b;
+            b.name = (*it)["name"].as<std::string>();
+            b.start_time_s = (*it)["start_time_s"].as<double>();
+            b.end_time_s = b.start_time_s + (*it)["duration_s"].as<double>();
+            b.T_magnitude_N = (*it)["T_magnitude_N"].as<double>();
+            b.direction = (*it)["direction"].as<std::string>();
+            burns_.push_back(b);
+        }
+    }
+
     // Open output file
     output_file_.open("simulation_output.csv");
+    
     // State Vectors
     state_s_ = Eigen::VectorXd(7);
     state_s_ << config_["spacecraft"]["position"]["x"].as<double>(),
@@ -33,6 +43,7 @@ ArtemisSim::ArtemisSim(std::string config_file, int save_frequency) {
                 config_["spacecraft"]["velocity"]["vy"].as<double>(),
                 config_["spacecraft"]["velocity"]["vz"].as<double>(),
                 config_["spacecraft"]["mass_kg"].as<double>();
+                
     state_m_ = Eigen::VectorXd(6);
     state_m_ << config_["moon"]["position"]["x"].as<double>(),
                 config_["moon"]["position"]["y"].as<double>(),
@@ -40,6 +51,7 @@ ArtemisSim::ArtemisSim(std::string config_file, int save_frequency) {
                 config_["moon"]["velocity"]["vx"].as<double>(),
                 config_["moon"]["velocity"]["vy"].as<double>(),
                 config_["moon"]["velocity"]["vz"].as<double>();
+                
     save_frequency_ = save_frequency;
     input_ = Eigen::Vector3d::Zero();
 }
@@ -47,9 +59,14 @@ ArtemisSim::ArtemisSim(std::string config_file, int save_frequency) {
 Eigen::VectorXd ArtemisSim::integrity_dynamics(Eigen::VectorXd x, Eigen::VectorXd u, Eigen::VectorXd x_m){
     Eigen::VectorXd d_state = Eigen::VectorXd(7);
     d_state.block<3,1>(0,0) = x.block<3,1>(3,0); // dx/dt = v
-    d_state.block<3,1>(3,0) = -mu_E_ * x.block<3,1>(0,0) / pow(x.block<3,1>(0,0).norm(), 3) 
+
+    Eigen::Vector3d a_earth = -mu_E_ * x.block<3,1>(0,0) / pow(x.block<3,1>(0,0).norm(), 3);
+    Eigen::Vector3d a_moon_direct = -G_ * M_M_ * (x.block<3,1>(0,0) - x_m.block<3,1>(0,0)) / pow((x.block<3,1>(0,0) - x_m.block<3,1>(0,0)).norm(), 3);
+    Eigen::Vector3d a_moon_indirect = -G_ * M_M_ * x_m.block<3,1>(0,0) / pow(x_m.block<3,1>(0,0).norm(), 3);
+    d_state.block<3,1>(3,0) = -mu_E_ * x.block<3,1>(0,0) / pow(x.block<3,1>(0,0).norm(), 3) // Earth gravity
                               - G_ * M_M_ * (x.block<3,1>(0,0) - x_m.block<3,1>(0,0)) / pow((x.block<3,1>(0,0) - x_m.block<3,1>(0,0)).norm(), 3)
-                              + u / x(6); 
+                              - G_ * M_M_ * x_m.block<3,1>(0,0) / pow(x_m.block<3,1>(0,0).norm(), 3) + (u / x(6)); 
+    
     d_state(6) = -u.norm() / (Isp_ * g0_); // dm/dt = -T / (Isp * g0)
     return d_state;
 }
@@ -87,20 +104,26 @@ void ArtemisSim::run(){
     while(t_ < t_final_){
         t_ += dt_;
 
-        // Main Engine Burn TLI
-        if(t_ >= T_start_time_ && t_ <= T_end_time_) {
-            // Thrust vector along velocity direction
-            Eigen::VectorXd v_hat = state_s_.block<3,1>(3,0).normalized();
-            input_ = config_["burn_schedule"]["T_magnitude_N"].as<double>() * v_hat;
-        } else {
-            input_ = Eigen::Vector3d::Zero();
+        // Dynamic Engine Burn Processing
+        input_ = Eigen::Vector3d::Zero();
+        for (const auto& burn : burns_) {
+            if(t_ >= burn.start_time_s && t_ <= burn.end_time_s) {
+                Eigen::VectorXd v_hat = state_s_.block<3,1>(3,0).normalized();
+                
+                // Reverse vector if retrograde is specified
+                if (burn.direction == "retrograde") {
+                    v_hat = -v_hat;
+                }
+                
+                input_ = burn.T_magnitude_N * v_hat;
+                break; // Execute only one burn at a time
+            }
         }
-        // Numerical Integration
+        
         step();
 
-        // Save data at specified frequency
+        // Save data
         if (static_cast<int>(t_ / dt_) % save_frequency_ == 0) {
-            // Save space craft and moon position
             output_file_ << t_ << ","
                          << state_s_(0) << "," << state_s_(1) << "," << state_s_(2) << ","
                          << state_m_(0) << "," << state_m_(1) << "," << state_m_(2) << "\n";
