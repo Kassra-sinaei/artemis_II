@@ -264,7 +264,7 @@ ax3d.scatter([m_x[idx_closest]], [m_y[idx_closest]], [m_z[idx_closest]],
              linewidths=1.0, zorder=15,
              label="Moon @ closest approach")
 # Earth
-earth_scale = 1000.0
+earth_scale = 100.0
 moon_scale = earth_scale * (R_M / R_E) ** 2
 ax3d.scatter([0], [0], [0], color=COLORS["earth"], s=earth_scale, zorder=10, label="Earth")
 ax3d.scatter([m_x[idx_closest]], [m_y[idx_closest]], [m_z[idx_closest]],
@@ -320,4 +320,4 @@ print(f"    x = {m_x[idx_closest]:.0f} km")
 print(f"    y = {m_y[idx_closest]:.0f} km")
 print(f"    z = {m_z[idx_closest]:.0f} km")
 
-plt.show()
+# plt.show()

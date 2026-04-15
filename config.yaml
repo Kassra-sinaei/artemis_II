@@ -52,15 +52,21 @@ burn_schedule:
     direction: "prograde"
     
   - name: "Outbound Trajectory Correction 1 (OTC-1)"
-    start_time_s: 250000.0     # Executed roughly midway to the Moon
-    duration_s: 50.0           # Retrograde braking to drop the lunar flyby altitude
-    T_magnitude_N: 1500.0
-    direction: "prograde"
+    start_time_s: 250000.0 
+    duration_s: 4.0       
+    T_magnitude_N: 20000.0
+    direction: "retrograde"
     
   - name: "Return Trajectory Correction 3 (RTC-3)"
     start_time_s: 780000.0
-    duration_s: 45.0          
-    T_magnitude_N: 26200.0
+    duration_s: 12.0          
+    T_magnitude_N: 2000.0
+    direction: "retrograde"
+  
+  - name: "Atmospheric Entry (Simulated Aerobraking)"
+    start_time_s: 840000.0       # Tune to exact perigee second
+    duration_s:   150000.0          # Atmospheric drag
+    T_magnitude_N: 600.0
     direction: "retrograde"
 
 # ----------------------------------------------------------
@@ -68,6 +74,6 @@ burn_schedule:
 # ----------------------------------------------------------
 simulation:
   t_start_s: 0.0
-  t_end_s: 885000.0          
+  t_end_s: 920000.0          
   dt_s: 10.0                 
   output_interval_s: 60.0
