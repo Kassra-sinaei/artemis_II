@@ -108,7 +108,7 @@ def render_frame(frame, output_dir):
     
     # Plot Moon
     ax_3d.plot(data['x_m'][start_idx:frame], data['y_m'][start_idx:frame], data['z_m'][start_idx:frame], color='dimgray', lw=1.5, linestyle=':')
-    ax_3d.plot([data['x_m'][frame]], [data['y_m'][frame]], [data['z_m'][frame]], marker='o', color='lightgray', markersize=12)
+    ax_3d.plot([data['x_m'][frame]], [data['y_m'][frame]], [data['z_m'][frame]], marker='o', color='lightgray', markersize=4)
 
     # Plot Spacecraft
     ax_3d.plot(data['x_s'][0:frame], data['y_s'][0:frame], data['z_s'][0:frame], color='cyan', lw=1.0, alpha=0.5)
